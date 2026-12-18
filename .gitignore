@@ -24,3 +24,4 @@ shim-bin/
 /tui-probe.py
 /tui-probe2.py
 /proxy-log.mjs
+.installed_revision

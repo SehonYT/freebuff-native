@@ -73,52 +73,33 @@ if [ "$FETCH_OK" -ne 1 ]; then
   if [ "$MODE" = "--background" ]; then exit 0; fi
   warn "could not reach GitHub to check for patch updates."
   [ -n "$ERRTXT" ] && printf "  git said: %s\n" "$ERRTXT" >&2
-  # Network trouble must not block using the CLI: reinstall from the local copy.
-  say "Continuing with the locally installed patch (nothing was changed)."
-  exit 0
+
+  die "update failed. The local checkout was left unchanged."
 fi
 rm -f "$FETCH_LOG"
 
 LOCAL="$(git -C "$DIR" rev-parse HEAD 2>/dev/null || echo none)"
-REMOTE="$(git -C "$DIR" rev-parse origin/main 2>/dev/null || echo none)"
-if [ "$LOCAL" = "none" ] || [ "$REMOTE" = "none" ]; then
-  [ "$MODE" = "--manual" ] && warn "could not read local/remote revisions; skipping."
+REMOTE="$(git -C "$DIR" rev-parse FETCH_HEAD)" || die "cannot read fetched revision"
+if [ "$LOCAL" != "$REMOTE" ]; then
+  git -C "$DIR" merge --ff-only --quiet "$REMOTE" ||
+    die "cannot fast-forward. Check local changes with git -C $DIR status."
+fi
+REVISION="$(git -C "$DIR" rev-parse HEAD)" || die "cannot read checkout revision"
+if [ "$MODE" = "--background" ] && [ "$(cat "$DIR/.installed_revision" 2>/dev/null)" = "$REVISION" ]; then
   exit 0
 fi
 
-# --- up to date? -------------------------------------------------------------
-if [ "$LOCAL" = "$REMOTE" ]; then
-  if [ "$MODE" = "--manual" ]; then
-    say "patch is already up to date ($(git -C "$DIR" rev-parse --short HEAD))."
-    say "checking the Freebuff CLI release..."
-    bash "$DIR/install.sh"
+# A successful fetch is not a successful install. Retry until verified.
+quiet say "applying patch and checking the CLI release..."
+if ! bash "$DIR/install.sh" --apply; then
+  if [ "$MODE" = "--background" ]; then
+    printf '%s\n' '[freebuff-native] Update failed. Run freebuff update to retry.' > "$DIR/.update_notice"
   fi
-  exit 0
+  die "installation failed. Run freebuff update to retry."
 fi
-
-# --- apply the update --------------------------------------------------------
-# Never let an unexpected local edit wedge the checkout: stash it, then try.
 if [ "$MODE" = "--background" ]; then
-  git -C "$DIR" pull --ff-only --quiet origin main >/dev/null 2>&1 || exit 0
-  NEW_SHORT="$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo latest)"
-  bash "$DIR/install.sh" >/dev/null 2>&1 || true
-  printf "[freebuff-native] Patch updated to %s (applied on next launch).\n" "$NEW_SHORT" > "$DIR/.update_notice"
-  exit 0
+  printf '[freebuff-native] Patch updated to %.8s.\n' "$REVISION" > "$DIR/.update_notice"
+else
+  rm -f "$DIR/.update_notice"
+  say "updated to ${REVISION:0:8}."
 fi
-
-say "new patch available ($(git -C "$DIR" rev-parse --short HEAD) -> $(git -C "$DIR" rev-parse --short origin/main))."
-if ! git -C "$DIR" pull --ff-only origin main; then
-  warn "fast-forward failed - the checkout has local changes."
-  if git -C "$DIR" stash push --include-untracked -m "freebuff-native autoupdate" >/dev/null 2>&1; then
-    say "stashed local changes; retrying..."
-    git -C "$DIR" pull --ff-only origin main \
-      || die "git pull failed even after stashing. Run: git -C \"$DIR\" reset --hard origin/main"
-    say "your stashed changes are kept; restore with: git -C \"$DIR\" stash pop"
-  else
-    die "git pull failed. Run: git -C \"$DIR\" reset --hard origin/main"
-  fi
-fi
-
-say "re-applying patch and installing..."
-bash "$DIR/install.sh"
-say "updated to $(git -C "$DIR" rev-parse --short HEAD)."

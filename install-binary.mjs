@@ -35,13 +35,6 @@ const md5 = (f) => md5buf(fs.readFileSync(f))
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("LD_")))
 
 const existing = path.join(CONF, "freebuff")
-if (fs.existsSync(existing) && fs.existsSync(MD5F) && fs.existsSync(PATCHF)) {
-  if (fs.readFileSync(PATCHF, "utf8").trim() === PATCH_VERSION && md5(existing) === fs.readFileSync(MD5F, "utf8").trim()) {
-    console.log("install-binary: already installed and patched (" + TARGET + ")")
-    process.exit(0)
-  }
-}
-
 if (!fs.existsSync(LOADER)) {
   console.error("install-binary: patched glibc set missing at " + GLIBC + "; run install.sh first")
   process.exit(1)
@@ -56,12 +49,30 @@ if (!expected) {
   process.exit(1)
 }
 
+// A cached digest alone cannot establish release freshness or usability.
+if (process.env.FREEBUFF_REPATCH !== "1" && fs.existsSync(existing)) {
+  try {
+    const installed = JSON.parse(fs.readFileSync(path.join(CONF, "freebuff-metadata.json"), "utf8"))
+    if (installed.version === version && installed.target === TARGET &&
+        fs.readFileSync(PATCHF, "utf8").trim() === PATCH_VERSION &&
+        md5(existing) === fs.readFileSync(MD5F, "utf8").trim()) {
+      execFileSync(existing, ["--version"], { stdio: "ignore", timeout: 60000, env: cleanEnv })
+      console.log("install-binary: verified current release " + version)
+      process.exit(0)
+    }
+  } catch {
+    console.log("install-binary: incomplete or broken install, rebuilding")
+  }
+}
+
 const fileName = "freebuff-" + TARGET + ".tar.gz"
 fs.mkdirSync(CACHE, { recursive: true })
 const archive = path.join(CACHE, "freebuff-" + TARGET + "-" + version + ".tar.gz")
 const url = ORIGIN + "/api/releases/download/" + version + "/" + fileName
 
 if (!(fs.existsSync(archive) && sha256(archive) === expected)) {
+  // Never resume a corrupt completed archive on a repair attempt.
+  fs.rmSync(archive, { force: true })
   console.log("install-binary: downloading " + url)
   for (let attempt = 1; attempt <= 30; attempt++) {
     try {

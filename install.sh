@@ -15,18 +15,29 @@ say() { printf "\033[1;32m[freebuff-native]\033[0m %s\n" "$*"; }
 die() { printf "\033[1;31m[freebuff-native] %s\033[0m\n" "$*" >&2; exit 1; }
 
 # --- bootstrap: curl|bash runs from stdin; fetch the project first ---
-if [ ! -f "$(dirname "$0")/install-binary.mjs" ]; then
-  say "bootstrapping: cloning $REPO to $NATIVE_DIR_DEFAULT"
-  command -v git >/dev/null 2>&1 || die "git is required for the one-liner; install it (pkg install git) and retry"
-  if [ ! -d "$NATIVE_DIR_DEFAULT/.git" ]; then
-    rm -rf "$NATIVE_DIR_DEFAULT"
-    git clone --depth 1 "$REPO" "$NATIVE_DIR_DEFAULT"
+if [ -z "${BASH_SOURCE[0]:-}" ] || [ ! -f "$(dirname "$0")/install-binary.mjs" ]; then
+  command -v git >/dev/null 2>&1 || die "install git with pkg install git and retry"
+  if [ -d "$NATIVE_DIR_DEFAULT/.git" ]; then
+    say "refreshing existing checkout..."
+    git -C "$NATIVE_DIR_DEFAULT" fetch "$REPO" main &&
+      git -C "$NATIVE_DIR_DEFAULT" merge --ff-only FETCH_HEAD ||
+      die "could not refresh the checkout. Check your connection and local changes."
+  else
+    git clone --depth 1 --branch main "$REPO" "$NATIVE_DIR_DEFAULT" ||
+      die "clone failed. Check your connection and whether $NATIVE_DIR_DEFAULT contains other files."
   fi
-  exec bash "$NATIVE_DIR_DEFAULT/install.sh" "$@"
+  exec bash "$NATIVE_DIR_DEFAULT/install.sh" --apply
 fi
 
 cd "$(dirname "$0")"
 NATIVE_DIR="$(pwd)"
+if [ "${1:-}" != "--apply" ] && [ -d .git ] && [ -f update.sh ]; then
+  exec bash "$NATIVE_DIR/update.sh" --manual
+fi
+REVISION="$(git rev-parse HEAD 2>/dev/null || echo local)"
+if [ "$(cat .installed_revision 2>/dev/null || true)" != "$REVISION" ]; then
+  export FREEBUFF_REPATCH=1
+fi
 
 # --- platform detection ---
 UNAME_M="$(uname -m)"
@@ -68,6 +79,9 @@ esac
 export CODEBUFF_BINARY_TARGET="$TARGET"
 say "platform: Termux ($UNAME_M), release target: $TARGET"
 
+# Leave no success marker if this attempt is interrupted.
+rm -f .installed_revision
+
 # --- dependencies ---
 MISSING=""
 for t in node npm curl tar xz dpkg-deb patchelf rg; do
@@ -95,7 +109,6 @@ mkdir -p "$NATIVE_DIR/cache" "$LIBDIR"
 if [ "$TARGET" = "linux-arm64" ]; then
   # Deterministic: the prebuilt patched set ships in the repo as a bundle;
   # every file is md5-verified after writing. No device extraction tools.
-  rm -rf "$LIBDIR"
   node "$NATIVE_DIR/extract-libs.mjs" \
     || die "glibc bundle verification failed; please report the output above"
   DEB_ARCH="arm64"
@@ -173,18 +186,22 @@ curl -fsSL --max-time 60 https://registry.npmjs.org/freebuff/latest -o "$NATIVE_
 LATEST_VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$NATIVE_DIR/cache/freebuff-latest.json" | head -1)"
 INSTALLED_VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$LAUNCHER_DIR/package.json" 2>/dev/null | head -1)"
 say "launcher package: installed=${INSTALLED_VER:-none} latest=$LATEST_VER"
-if [ "$INSTALLED_VER" != "$LATEST_VER" ] || [ ! -f "$LAUNCHER_DIR/index.js" ]; then
+[ -n "$LATEST_VER" ] || die "cannot resolve latest freebuff version from npm"
+if [ "$INSTALLED_VER" != "$LATEST_VER" ] || [ ! -f "$LAUNCHER_DIR/index.js" ] || [ ! -f "$LAUNCHER_DIR/.native-ready" ]; then
   say "installing the freebuff npm launcher package (npm blocks android/arm, doing it manually)..."
-  rm -rf "$LAUNCHER_DIR"
   VER="$LATEST_VER"
-  [ -n "$VER" ] || die "cannot resolve latest freebuff version from npm"
   curl -fsSL --retry 3 -o "$NATIVE_DIR/cache/freebuff-npm.tgz" "https://registry.npmjs.org/freebuff/-/freebuff-$VER.tgz"
+  rm -rf "$LAUNCHER_DIR"
   mkdir -p "$LAUNCHER_DIR"
   tar -xzf "$NATIVE_DIR/cache/freebuff-npm.tgz" -C "$LAUNCHER_DIR" --strip-components=1
   (cd "$LAUNCHER_DIR" && npm install --omit=dev --force --no-audit --no-fund >/dev/null 2>&1) \
     || (cd "$LAUNCHER_DIR" && npm install --omit=dev --force --no-audit --no-fund)
 fi
-node "$NATIVE_DIR/fix-launcher.mjs" || true
+node "$NATIVE_DIR/fix-launcher.mjs" || {
+  rm -f "$LAUNCHER_DIR/.native-ready"
+  die "launcher patch failed"
+}
+touch "$LAUNCHER_DIR/.native-ready"
 
 # --- the binary itself (official release, patched for this device) ---
 clean_exec node "$NATIVE_DIR/install-binary.mjs" || die "binary install/patch failed"
@@ -208,9 +225,11 @@ case ":$PATH:" in
 esac
 
 # --- final verification through the real entry point ---
+export FREEBUFF_AUTO_UPDATE=0
 if ! "$HOME/.local/bin/freebuff" --version >/dev/null 2>&1; then
   die "verification failed: the patched CLI did not run; please report this"
 fi
 VER="$(HOME="$HOME" "$HOME/.local/bin/freebuff" --version 2>/dev/null | tail -1)"
+printf "%s\n" "$REVISION" > .installed_revision
 say "installed: freebuff $VER ($TARGET, native, patched)"
 say "sign in with: freebuff login   — then start it in a project with: freebuff"

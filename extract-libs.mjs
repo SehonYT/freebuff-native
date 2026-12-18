@@ -21,15 +21,18 @@ const EXPECTED = {
   "libresolv.so.2": "5c89afcd06d890c45ee7425d43105bb8",
 }
 
-fs.rmSync(LIBDIR, { recursive: true, force: true })
+// Verify in a temporary directory before replacing any live libraries.
+fs.mkdirSync(path.join(DIR, "cache"), { recursive: true })
+const stage = fs.mkdtempSync(path.join(DIR, "cache", "libs-"))
+process.on("exit", () => fs.rmSync(stage, { recursive: true, force: true }))
 fs.mkdirSync(LIBDIR, { recursive: true })
-for (const name of extractMembers(path.join(DIR, "runtime", "linux-arm64-libs.tar.gz"), LIBDIR, Object.keys(EXPECTED))) {
+for (const name of extractMembers(path.join(DIR, "runtime", "linux-arm64-libs.tar.gz"), stage, Object.keys(EXPECTED))) {
   console.log("extract-libs: " + name)
 }
 
 let ok = true
 for (const [name, sum] of Object.entries(EXPECTED)) {
-  const f = path.join(LIBDIR, name)
+  const f = path.join(stage, name)
   if (!fs.existsSync(f)) {
     console.error("extract-libs: missing " + name)
     ok = false
@@ -45,5 +48,8 @@ for (const [name, sum] of Object.entries(EXPECTED)) {
 if (!ok) {
   console.error("extract-libs: bundle verification failed; report this output")
   process.exit(1)
+}
+for (const name of Object.keys(EXPECTED)) {
+  fs.renameSync(path.join(stage, name), path.join(LIBDIR, name))
 }
 console.log("extract-libs: patched glibc set verified in " + LIBDIR)
