@@ -14,6 +14,19 @@ GLIBC_MIRROR="https://deb.debian.org/debian/pool/main/g/glibc"
 say() { printf "\033[1;32m[freebuff-native]\033[0m %s\n" "$*"; }
 die() { printf "\033[1;31m[freebuff-native] %s\033[0m\n" "$*" >&2; exit 1; }
 
+if [ "${1:-}" = "--interactive" ]; then
+  echo "Freebuff Native   /   Termux"
+  printf '1  Install or update\n2  Rebuild CLI and launcher\n3  Check existing installation\nq  Cancel\n'
+  read -r -p "Choose [1] " choice </dev/tty || die "interactive mode needs a terminal"
+  case "$choice" in
+    1|"") ;;
+    2) export FREEBUFF_REPATCH=1 FREEBUFF_REPAIR=1 ;;
+    3) exec bash "$NATIVE_DIR_DEFAULT/doctor.sh" ;;
+    q|Q) exit 0 ;;
+    *) die "unknown choice" ;;
+  esac
+fi
+
 # --- bootstrap: curl|bash runs from stdin; fetch the project first ---
 if [ -z "${BASH_SOURCE[0]:-}" ] || [ ! -f "$(dirname "$0")/install-binary.mjs" ]; then
   command -v git >/dev/null 2>&1 || die "install git with pkg install git and retry"
@@ -79,8 +92,7 @@ esac
 export CODEBUFF_BINARY_TARGET="$TARGET"
 say "platform: Termux ($UNAME_M), release target: $TARGET"
 
-# Leave no success marker if this attempt is interrupted.
-rm -f .installed_revision
+say "[1/5] Checking dependencies"
 
 # --- dependencies ---
 MISSING=""
@@ -103,6 +115,17 @@ for t in node npm curl tar xz dpkg-deb patchelf rg; do
 done
 
 
+mkdir -p "$NATIVE_DIR/cache"
+# Hold a lock across file changes, but never pass its fd to a proxy daemon.
+if command -v flock >/dev/null; then
+  exec 9>"$NATIVE_DIR/cache/install.lock"
+  flock -n 9 || die "another install is running"
+fi
+# Leave no success marker if this attempt is interrupted.
+rm -f .installed_revision
+source "$NATIVE_DIR/rollback.sh"
+begin_install
+say "[2/5] Verifying native runtime"
 # --- patched glibc runtime ---
 LIBDIR="$NATIVE_DIR/lib"
 mkdir -p "$NATIVE_DIR/cache" "$LIBDIR"
@@ -179,6 +202,7 @@ case "$KERNEL_PROBE_RC:$KERNEL_PROBE" in
     ;;
 esac
 
+say "[3/5] Preparing launcher"
 # --- official npm launcher package (npm refuses android/arm) ---
 LAUNCHER_DIR="$PREFIX/lib/node_modules/freebuff"
 mkdir -p "$NATIVE_DIR/cache"
@@ -187,7 +211,7 @@ LATEST_VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' 
 INSTALLED_VER="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$LAUNCHER_DIR/package.json" 2>/dev/null | head -1)"
 say "launcher package: installed=${INSTALLED_VER:-none} latest=$LATEST_VER"
 [ -n "$LATEST_VER" ] || die "cannot resolve latest freebuff version from npm"
-if [ "$INSTALLED_VER" != "$LATEST_VER" ] || [ ! -f "$LAUNCHER_DIR/index.js" ] || [ ! -f "$LAUNCHER_DIR/.native-ready" ]; then
+if [ "${FREEBUFF_REPAIR:-0}" = 1 ] || [ "$INSTALLED_VER" != "$LATEST_VER" ] || [ ! -f "$LAUNCHER_DIR/index.js" ] || [ ! -f "$LAUNCHER_DIR/.native-ready" ]; then
   say "installing the freebuff npm launcher package (npm blocks android/arm, doing it manually)..."
   VER="$LATEST_VER"
   curl -fsSL --retry 3 -o "$NATIVE_DIR/cache/freebuff-npm.tgz" "https://registry.npmjs.org/freebuff/-/freebuff-$VER.tgz"
@@ -204,6 +228,7 @@ node "$NATIVE_DIR/fix-launcher.mjs" || {
 touch "$LAUNCHER_DIR/.native-ready"
 
 # --- the binary itself (official release, patched for this device) ---
+say "[4/5] Checking CLI release and applying patches"
 clean_exec node "$NATIVE_DIR/install-binary.mjs" || die "binary install/patch failed"
 
 # --- ripgrep setup for code_search ---
@@ -225,11 +250,12 @@ case ":$PATH:" in
 esac
 
 # --- final verification through the real entry point ---
+say "[5/5] Testing the installed command"
 export FREEBUFF_AUTO_UPDATE=0
-if ! "$HOME/.local/bin/freebuff" --version >/dev/null 2>&1; then
+if ! VER="$("$HOME/.local/bin/freebuff" --version 9>&- 2>/dev/null)" || [ -z "$VER" ]; then
   die "verification failed: the patched CLI did not run; please report this"
 fi
-VER="$(HOME="$HOME" "$HOME/.local/bin/freebuff" --version 2>/dev/null | tail -1)"
+VER="${VER##*$'\n'}"
 printf "%s\n" "$REVISION" > .installed_revision
 say "installed: freebuff $VER ($TARGET, native, patched)"
 say "sign in with: freebuff login   — then start it in a project with: freebuff"

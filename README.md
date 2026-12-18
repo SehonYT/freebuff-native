@@ -1,4 +1,12 @@
-# freebuff-native
+<img src="docs/mark.svg" width="68" alt="Freebuff Native logo">
+
+# Freebuff Native
+
+[![Checks](https://github.com/SehonYT/freebuff-native/actions/workflows/checks.yml/badge.svg)](https://github.com/SehonYT/freebuff-native/actions/workflows/checks.yml)
+[![Release](https://img.shields.io/github/v/release/SehonYT/freebuff-native)](https://github.com/SehonYT/freebuff-native/releases)
+[![License](https://img.shields.io/badge/license-MIT-c1ff68)](LICENSE)
+
+**AI coding in Termux, without root or emulation.** [Quick start](https://sehonyt.github.io/freebuff-native/) · [Changelog](CHANGELOG.md)
 
 Run the Freebuff CLI in Termux on Android. This unofficial installer downloads
 the CLI, checks the release archive against the published checksum, and
@@ -27,6 +35,12 @@ Keep the folder and your sign-in state. If Git reports a conflict, review
 If your shell cannot find `freebuff`, add `export PATH="$HOME/.local/bin:$PATH"`
 to your shell profile and restart the shell.
 
+For a guided menu, use this command after installing Git and curl.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/SehonYT/freebuff-native/main/install.sh | bash -s -- --interactive
+```
+
 ## Use and update
 
 ```bash
@@ -42,6 +56,22 @@ broken, use the install command above.
 The launcher checks for patch updates in the background every six hours.
 Set `FREEBUFF_AUTO_UPDATE=0` to disable background checks or set
 `FREEBUFF_UPDATE_INTERVAL` to the interval in seconds.
+
+## Check and recover
+
+<img src="docs/demo.gif" width="520" alt="Terminal demo of all five local diagnostic checks passing">
+
+| Command | What it does |
+| --- | --- |
+| `freebuff doctor` | Checks tools, patch revision, launcher hook, CLI startup and wrapper presence. |
+| `freebuff doctor --report` | Prints fixed labels and results for a bug report. Nothing is uploaded. |
+| `freebuff repair` | Fetches patches and rebuilds the launcher and binary, even at the current version. |
+
+Before replacing files the installer makes a temporary local backup. Allow
+space for an extra copy of the installed binary and launcher. On an ordinary
+installer error it restores the managed files. This does not roll back Git
+history or system packages. After an abrupt device shutdown, rerun the
+installer. Sign-in files are outside the backup and restore list.
 
 ## How it works
 

@@ -11,6 +11,14 @@ BAK="$DIR/bak"
 MD5F="$DIR/freebuff.md5"
 LAUNCHER="$PREFIX/lib/node_modules/freebuff/index.js"
 PORT="${FREEBUFF_PROXY_PORT:-8975}"
+case "${1:-}" in
+  doctor)
+    shift
+    exec bash "$DIR/doctor.sh" "$@" ;;
+  repair)
+    export FREEBUFF_REPATCH=1 FREEBUFF_REPAIR=1
+    exec bash "$DIR/update.sh" --manual ;;
+esac
 export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
 export HTTP_PROXY="http://127.0.0.1:$PORT" HTTPS_PROXY="http://127.0.0.1:$PORT"
 export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY"

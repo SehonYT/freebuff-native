@@ -1,0 +1,16 @@
+name: Installation or runtime bug
+description: Report a problem without sharing personal information
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Include the command, expected result and a short redacted error. Remove tokens, account names and private paths.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Local checks
+      description: If installed, paste the output of freebuff doctor --report. Review it before posting.
+      render: text
