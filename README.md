@@ -41,6 +41,13 @@ freebuff         # in any project directory
 
 The installer is idempotent — re-run it any time to repair.
 
+If a previous install failed with `Could not find a PHDR`, update the
+existing clone first. The one-liner reuses the local installer.
+
+```bash
+git -C ~/freebuff-native pull --ff-only && bash ~/freebuff-native/install.sh
+```
+
 ## What it patches, and why
 
 The Freebuff CLI is a Bun-compiled glibc-linked arm64 binary. Four things

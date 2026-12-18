@@ -128,21 +128,25 @@ else
   fi
 fi
 
-# --- verify the kernel can run 64-bit code (armv8l can be either) ---
-# Step 1: the loader must exist and be a 64-bit AArch64 ELF. This catches a
-# missing or truncated bundle without attempting to execute anything.
+# --- check the bundled loader before installing the launcher ---
 [ -f "$LIBDIR/$LOADER" ] || die "dynamic loader missing at $LIBDIR/$LOADER; re-run install.sh"
 case "$(head -c 4 "$LIBDIR/$LOADER" | od -An -tx1 | tr -d ' \n')" in
   7f454c46) : ;;
   *) die "$LIBDIR/$LOADER is not an ELF file; re-run install.sh" ;;
 esac
 
-# Step 2: functional probe. If the kernel refuses a 64-bit exec, bash reports
-# exit 126/127 and produces no loader output; a working kernel prints usage.
+# env itself can already have termux-exec preloaded. Start a second env
+# without the hook so the kernel executes glibc directly, as the CLI needs.
+# Start Node clean too, since it later execs the patched CLI for verification.
+clean_exec() {
+  env -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u LD_DEBUG -u LD_BIND_NOW "$@"
+}
+
+# glibc 2.31 prints usage and exits 127 when --list has no executable.
 KERNEL_PROBE_RC=0
-KERNEL_PROBE="$(env -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT "$LIBDIR/$LOADER" --list 2>&1)" || KERNEL_PROBE_RC=$?
-case "$KERNEL_PROBE" in
-  *Usage:*|*ld.so*) : ;;
+KERNEL_PROBE="$(clean_exec env "$LIBDIR/$LOADER" --list 2>&1)" || KERNEL_PROBE_RC=$?
+case "$KERNEL_PROBE_RC:$KERNEL_PROBE" in
+  127:*"Usage: ld.so"*|0:*"Usage: ld.so"*) : ;;
   *)
     say "64-bit execution probe failed (exit $KERNEL_PROBE_RC). Diagnostics:"
     say "  uname -m:   $(uname -m)"
@@ -150,7 +154,15 @@ case "$KERNEL_PROBE" in
     say "  abilist:    $(getprop ro.product.cpu.abilist 2>/dev/null || echo unknown)"
     say "  abilist64:  $(getprop ro.product.cpu.abilist64 2>/dev/null || echo unknown)"
     say "  probe out:  ${KERNEL_PROBE:-<none>}"
-    die "this device cannot execute 64-bit (aarch64) binaries, so the Freebuff CLI cannot run natively here. Share the diagnostics above when reporting this."
+    case "$KERNEL_PROBE" in
+      *"Could not find a PHDR"*)
+        die "Android's linker could not load $LOADER. This does not establish a 64-bit CPU limitation. Report the diagnostics above and your Termux version and install source."
+        ;;
+      *"Permission denied"*)
+        die "direct execution of $LOADER was denied. Check file permissions and Android app execution restrictions."
+        ;;
+      *) die "could not verify the $TARGET loader ($LOADER). Report the diagnostics above and your Termux version and install source." ;;
+    esac
     ;;
 esac
 
@@ -175,7 +187,7 @@ fi
 node "$NATIVE_DIR/fix-launcher.mjs" || true
 
 # --- the binary itself (official release, patched for this device) ---
-node "$NATIVE_DIR/install-binary.mjs" || die "binary install/patch failed"
+clean_exec node "$NATIVE_DIR/install-binary.mjs" || die "binary install/patch failed"
 
 # --- ripgrep setup for code_search ---
 mkdir -p "$HOME/.config/manicode"
