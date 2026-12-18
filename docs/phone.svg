@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 340" fill="none">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1" fill="#a0accb"/>
+    </pattern>
+    <linearGradient id="glass" x2="0.85" y2="1">
+      <stop stop-color="#4676ff"/><stop offset=".7" stop-color="#2548ef"/><stop offset="1" stop-color="#1937cc"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#96acff"/><stop offset=".42" stop-color="#ebefff"/><stop offset=".48" stop-color="#7d93fb"/><stop offset="1" stop-color="#b7c8ff"/>
+    </linearGradient>
+    <rect id="slab" width="190" height="340" rx="34" transform="matrix(1 .49 -.76 .49 282 12)"/>
+    <path id="plus" d="M-6 0H6M0-6V6" stroke="#274cf2" stroke-width="1.5"/>
+  </defs>
+  <rect width="500" height="340" fill="url(#dots)" opacity=".55"/>
+  <use href="#plus" x="56" y="56"/><use href="#plus" x="456" y="280"/>
+  <g stroke="#294cf3" stroke-width="1.4">
+    <use href="#slab" y="65" fill="#e3eaff" stroke-dasharray="5 5"/>
+    <use href="#slab" y="48" fill="#bdccff"/>
+    <use href="#slab" y="43" fill="#f6f8ff"/>
+    <path d="M49 195v41M214 273v57M447 109v46" stroke-dasharray="3 4"/>
+  </g>
+  <g stroke="#152346" stroke-width="2">
+    <use href="#slab" y="17" fill="#16234d"/>
+    <use href="#slab" y="13" fill="url(#rim)"/>
+    <use href="#slab" fill="#fdfdff"/>
+  </g>
+  <g transform="matrix(1 .49 -.76 .49 282 12)">
+    <rect x="7" y="7" width="176" height="326" rx="28" fill="#111d40"/>
+    <rect x="11" y="11" width="168" height="318" rx="25" fill="url(#glass)"/>
+    <rect x="69" y="18" width="52" height="10" rx="5" fill="#111d40"/>
+    <path d="M64 317h62" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    <path d="M46 117l43 43-43 43M96 203h48" stroke="white" stroke-width="15" stroke-linejoin="round"/>
+    <path d="M40 244h110M40 256h73" stroke="#87a6ff" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <path d="M105 227l15 7m8 4 15 7m144-8 32-21" stroke="#12204a" stroke-width="4" stroke-linecap="round"/>
+  <g transform="translate(378 196)">
+    <rect width="74" height="74" y="5" rx="20" fill="#132149"/>
+    <rect width="74" height="74" rx="20" fill="#ccfb96" stroke="#132149" stroke-width="2"/>
+    <path d="M15 46a22 22 0 0 1 44 0zm11-19-5-9m27 9 5-9" stroke="#132149" fill="#132149" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="27" cy="37" r="2.5" fill="#ccfb96"/><circle cx="47" cy="37" r="2.5" fill="#ccfb96"/>
+  </g>
+</svg>

@@ -1,0 +1,60 @@
+* { box-sizing: border-box }
+:root { --blue:#274cf2; --ink:#111b36; --rule:#d7ddeb }
+body { margin:0 auto; max-width:1150px; padding:0 5%; color:var(--ink); background:#f8f9fc; font:16px/1.55 system-ui,sans-serif }
+a { color:inherit; text-decoration:none }
+a:hover { text-decoration:underline; text-underline-offset:4px }
+header,nav,.brand,footer,.bar,.note { display:flex; align-items:center; justify-content:space-between; gap:12px }
+header { padding:22px 0; border-bottom:1px solid var(--rule) }
+.brand { font-weight:750; font-size:20px; letter-spacing:-.05em }
+nav { gap:32px; font-size:14px; font-weight:600 }
+.hero { display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:52px 0 40px; gap:3% }
+.hero img { width:100%; height:auto }
+.eyebrow { display:flex; align-items:center; gap:12px; color:var(--blue); font:700 12px monospace; text-transform:uppercase; letter-spacing:.14em }
+.eyebrow::before { content:""; width:26px; height:2px; background:currentColor }
+h1 { font-size:clamp(46px,6.5vw,75px); letter-spacing:-.075em; line-height:1; margin:18px 0 22px }
+h1 span { color:var(--blue) }
+p { color:#485471; margin:0; max-width:46ch }
+.hero p { font-size:17px }
+.terminal { color:white; background:#111b36; border-radius:20px; padding:18px 26px; box-shadow:0 16px 36px -22px #22366380 }
+.bar { padding-bottom:16px; border-bottom:1px solid #34405b }
+.bar div { display:flex; gap:4px }
+button { color:#c7d2ec; border:none; padding:10px 15px; border-radius:9px; font:600 14px system-ui,sans-serif; background:none; cursor:pointer; min-height:42px }
+button:hover,button[aria-pressed=true] { background:#303f62; color:white }
+#copy { background:#ccfb96; color:#132149 }
+#copy:hover { background:#dcffb7 }
+code { font:14px/1.8 monospace; overflow-wrap:anywhere }
+pre { margin:22px 0; white-space:pre-wrap; min-height:3.6em; font-size:14px; color:#eef3ff }
+.note { font-size:13px; color:#b3c0dc; padding:14px 0 2px; border-top:1px solid #34405b }
+.note a { white-space:nowrap; color:white }
+.guide { display:grid; grid-template-columns: 1fr 1fr; gap:8%; padding:56px 0 68px }
+h2 { font-size:28px; letter-spacing:-.05em; margin:0 0 15px }
+ol { list-style:none; padding:0; margin:0; counter-reset:step }
+li { counter-increment:step; padding:12px 0 12px 42px; position:relative }
+li:before { content:counter(step); position:absolute; left:0; background:#e4eaff; color:#2146dc; width:28px; border-radius:50%; text-align:center; font:bold 13px/28px monospace }
+.guide code { color:#1c42ce; background:#e9edfc; border-radius:5px; padding:3px 5px }
+details { border-bottom:1px solid var(--rule); padding:13px 0 }
+summary { display:flex; gap:14px; justify-content:space-between; cursor:pointer; font-weight:550 }
+summary::-webkit-details-marker { display:none }
+summary:after { content:"+"; color:var(--blue); font-size:20px; line-height:1.2 }
+details[open] summary:after { content:"−" }
+details p { padding:14px 0 6px }
+details a { color:var(--blue) }
+footer { border-top:1px solid var(--rule); color:#53607d; font-size:14px; padding:24px 0 }
+@media(max-width:760px){
+  header { padding:16px 0 }
+  nav a:first-child { display:none }
+  .brand { font-size:18px; gap:8px }
+  .hero { display:block; position:relative; padding:36px 0 24px }
+  .hero img { position:absolute; right:-2%; top:44px; width:min(36%,220px) }
+  h1 { font-size:clamp(28px,8.9vw,60px); margin:14px 0 20px }
+  .hero p { font-size:16px; max-width:unset }
+  .terminal { padding:14px 16px 18px; border-radius:15px; display:flex; flex-direction:column }
+  .bar { display:contents }
+  .bar div { border-bottom:1px solid #34405b; padding-bottom:12px; justify-content:space-between }
+  button { padding:8px 6px; font-size:13px; flex:auto }
+  #copy { order:1; margin-top:16px; min-height:46px; font-size:15px }
+  pre { margin:16px 0; min-height:0 }
+  .note { flex-wrap:wrap; gap:6px }
+  .guide { grid-template-columns:1fr; gap:32px; padding:36px 0 }
+  footer { flex-wrap:wrap; font-size:13px }
+}

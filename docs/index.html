@@ -1,32 +1,103 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Freebuff Native · AI coding in Termux</title>
-<meta name="description" content="Install and maintain the Freebuff coding CLI on Android with Termux. No root, proot or emulator required.">
-<meta property="og:image" content="https://sehonyt.github.io/freebuff-native/preview.png">
-<link rel="icon" href="mark.svg">
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:0 5%;color:#f4faee;background:#0b1714;font:17px/1.6 system-ui,sans-serif}header,footer,nav,summary,button{display:flex;align-items:center;gap:14px}header,footer{justify-content:space-between;padding:26px 0}header{border-bottom:1px solid #30463d}a{color:#c1ff68;text-underline-offset:5px}header a{text-decoration:none}header img{width:38px}main{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:10vh 0}h1{font-size:clamp(46px,5vw,78px);line-height:1.03;letter-spacing:-.055em;margin:20px 0}h1 span,small{color:#c1ff68}p,footer{color:#b4c8c0}small,code{font:14px/1.6 monospace}figure{margin:0;padding:12% 4%;background:radial-gradient(#355347 1px,transparent 1px) 0 0/16px 16px}figure img{width:100%;box-shadow:0 20px 45px #0006;border:1px solid #425b51;border-radius:14px}button{background:#c1ff68;border:0;border-radius:9px;color:#10241d;font:bold 16px system-ui;padding:15px 20px;cursor:pointer}code{color:#c1ff68;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#132923;padding:18px;border-radius:10px}section,footer{border-top:1px solid #30463d}section{padding:28px 0}summary{cursor:pointer;color:#c1ff68}summary:before{content:'+'}details[open] summary:before{content:'−'}footer{font-size:14px;flex-wrap:wrap}@media(max-width:780px){main{display:block;padding:48px 0 0}nav{font-size:15px}figure{margin-top:28px}header{font-size:14px}}
-</style>
-<header><nav><img src="mark.svg" alt=""><b>Freebuff Native</b></nav><a href="https://github.com/SehonYT/freebuff-native">GitHub ↗</a></header>
-<main><div><small>ANDROID &nbsp; / &nbsp; TERMUX</small>
-<h1>Code with AI<br>on <span>Android.</span></h1>
-<p>Run the Freebuff CLI directly in Termux. Open a project, ask for a change and review the diff on your phone. No root or emulation required.</p>
-<button id="copy">Copy install commands ↓</button>
-</div><figure><img src="demo.gif" alt="Freebuff Native running five local installation checks in Termux"></figure></main>
-<section><h2>Start in Termux</h2>
-<p>Use an ARM64 kernel that allows 64-bit programs. Android x86_64 support is experimental. Review the <a href="https://github.com/SehonYT/freebuff-native/blob/main/install.sh">installer</a> before running it.</p>
-<pre><code id="cmd">pkg install git curl &amp;&amp;
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Freebuff Native — Termux installation guide</title>
+  <meta name="description" content="Install, check and repair the Freebuff CLI on Android with Termux.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img width="36" height="36" src="mark.svg" alt="">Freebuff Native</a>
+  <nav><a href="#help">Troubleshooting</a><a href="https://github.com/SehonYT/freebuff-native">GitHub ↗</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Termux guide</div>
+      <h1>Freebuff<br><span>on Android.</span></h1>
+      <p>Run the Freebuff coding CLI directly in Termux. You’ll need an ARM64 kernel that can run 64-bit programs. No root or emulator required.</p>
+    </div>
+    <img src="phone.svg" width="500" height="340" alt="">
+  </div>
+
+  <section class="terminal" aria-label="Termux commands">
+    <div class="bar">
+      <div role="group" aria-label="Choose a command">
+        <button aria-pressed="true">Install</button>
+        <button aria-pressed="false">Guided setup</button>
+        <button aria-pressed="false">Repair</button>
+      </div>
+      <button id="copy" aria-live="polite">Copy commands</button>
+    </div>
+    <pre><code id="cmd">pkg install git curl &amp;&amp;
 curl -fsSL https://raw.githubusercontent.com/SehonYT/freebuff-native/main/install.sh | bash</code></pre>
-<p>Run <code>freebuff login</code>, open a project directory, then run <code>freebuff</code>.</p>
-<details><summary>Repair an installation</summary><p>Check the installation with <code>freebuff doctor</code>. Run <code>freebuff repair</code> to refresh the patch and rebuild. If the command is missing, repeat the install commands above.</p></details></section>
-<footer>Unofficial community project · MIT <a href="https://github.com/SehonYT/freebuff-native/releases">Release notes ↗</a></footer>
+    <div class="note"><span id="hint" aria-live="polite">Paste both lines into Termux to install or update.</span>
+      <a href="https://github.com/SehonYT/freebuff-native/blob/main/install.sh">Review script ↗</a>
+    </div>
+  </section>
+
+  <div class="guide">
+    <section>
+      <h2>First run</h2>
+      <ol>
+        <li>Sign in with <code>freebuff login</code>.</li>
+        <li>Open a project folder in Termux.</li>
+        <li>Run <code>freebuff</code> to start a session.</li>
+      </ol>
+    </section>
+    <section id="help">
+      <h2>Troubleshooting</h2>
+      <details><summary>Is my device compatible?</summary><p>Run <code>uname -m</code>. ARM64 usually appears as <code>aarch64</code>. Some <code>armv8l</code> shells also work. The installer checks whether Android allows 64-bit execution. Support for x86_64 is experimental.</p></details>
+      <details><summary>Termux says “command not found”</summary><p>Try <code>~/.local/bin/freebuff --version</code>. If it works, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell profile and reopen Termux. If the file is missing, repeat the install.</p></details>
+      <details><summary>An install or update failed</summary><p>Run <code>freebuff doctor</code> to check the installation, then <code>freebuff repair</code> to rebuild. If Freebuff won’t start, repeat the install commands above. Keep your existing folder.</p><a href="https://github.com/SehonYT/freebuff-native/issues/new/choose">Report a problem ↗</a></details>
+    </section>
+  </div>
+</main>
+<footer><span>Unofficial community project</span><a href="https://github.com/SehonYT/freebuff-native/releases">Releases ↗</a></footer>
 <script>
-const button=document.querySelector('#copy'),cmd=document.querySelector('#cmd')
-button.onclick=async()=>{
- try{await navigator.clipboard.writeText(cmd.textContent);button.textContent='Copied ✓'}
- catch{const range=document.createRange();range.selectNodeContents(cmd);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);cmd.scrollIntoView();button.textContent='Select and copy below'}
+const buttons = document.querySelectorAll('[aria-pressed]')
+const cmd = document.querySelector('#cmd')
+const copy = document.querySelector('#copy')
+const hint = document.querySelector('#hint')
+const options = [
+  [cmd.textContent, hint.textContent],
+  [cmd.textContent + ' -s -- --interactive', 'Choose an action from the installer menu in Termux.'],
+  ['freebuff repair', 'Rebuild the CLI and launcher. If the command is missing, use Install.']
+]
+let selected = 0
+let timer
+function resetCopy() {
+  clearTimeout(timer)
+  copy.textContent = selected === 2 ? 'Copy command' : 'Copy commands'
+}
+buttons.forEach((button, index) => button.onclick = () => {
+  selected = index
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)))
+  cmd.textContent = options[index][0]
+  hint.textContent = options[index][1]
+  resetCopy()
+})
+copy.onclick = async () => {
+  const index = selected
+  try {
+    await navigator.clipboard.writeText(cmd.textContent)
+    if (index !== selected) return
+    copy.textContent = 'Copied ✓'
+  } catch {
+    if (index !== selected) return
+    const range = document.createRange()
+    range.selectNodeContents(cmd)
+    const selection = getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    copy.textContent = 'Copy selection'
+  }
+  clearTimeout(timer)
+  timer = setTimeout(resetCopy, 2400)
 }
 </script>
+</body>
 </html>
