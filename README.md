@@ -14,10 +14,11 @@ patches it to run with a private glibc runtime.
 
 ## Install or repair
 
-Use Termux with an ARM64 kernel that permits direct execution of 64-bit
-binaries. A 32-bit Termux shell can work on a compatible kernel. Android
-x86_64 support is experimental. On regular ARM64 or x86_64 Linux with glibc,
-use `npm install -g freebuff` instead.
+Use Termux from **F-Droid or GitHub Releases** (not Google Play) with an
+ARM64 kernel that permits direct execution of 64-bit binaries. A 32-bit
+Termux shell can work on a compatible kernel. Android x86_64 support is
+experimental. On regular ARM64 or x86_64 Linux with glibc, use
+`npm install -g freebuff` instead.
 
 Run these commands in Termux. The installer uses Git, installs missing
 dependencies with `pkg`, and sets up the launcher under `~/.local/bin`.
@@ -86,8 +87,15 @@ keeps its binary and configuration under `~/.config/manicode`.
 
 ## Troubleshooting
 
-- **PHDR or permission errors** — retry with the latest installer. Android
-  may restrict direct execution even on a 64-bit device.
+- **`Permission denied` on `ld-linux-aarch64.so.1`** — usually caused by
+  the Google Play build of Termux, which targets Android 10+ (API 29+) where
+  SELinux W^X blocks direct execution of native binaries from app storage.
+  Back up your files, uninstall the Play Store build, and install Termux
+  from F-Droid or GitHub Releases. If you are already on F-Droid or GitHub,
+  check that `~/freebuff-native/lib/ld-linux-aarch64.so.1` is executable and
+  not on a `noexec` mount.
+- **PHDR errors** — retry with the latest installer. Android's linker cannot
+  load the bundled glibc loader directly.
 - **Bad system call** — run the repair command. A new CLI release may
   require a patch for an additional syscall.
 - **Reporting a problem** — include the failed step and error text. Remove

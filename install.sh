@@ -166,6 +166,8 @@ fi
 
 # --- check the bundled loader before installing the launcher ---
 [ -f "$LIBDIR/$LOADER" ] || die "dynamic loader missing at $LIBDIR/$LOADER; re-run install.sh"
+chmod u+rx "$LIBDIR" 2>/dev/null || true
+chmod 755 "$LIBDIR/$LOADER" 2>/dev/null || true
 case "$(head -c 4 "$LIBDIR/$LOADER" | od -An -tx1 | tr -d ' \n')" in
   7f454c46) : ;;
   *) die "$LIBDIR/$LOADER is not an ELF file; re-run install.sh" ;;
@@ -184,18 +186,27 @@ KERNEL_PROBE="$(clean_exec env "$LIBDIR/$LOADER" --list 2>&1)" || KERNEL_PROBE_R
 case "$KERNEL_PROBE_RC:$KERNEL_PROBE" in
   127:*"Usage: ld.so"*|0:*"Usage: ld.so"*) : ;;
   *)
+    TERMUX_REL="${TERMUX_APK_RELEASE:-unknown}"
+    ANDROID_REL="$(getprop ro.build.version.release 2>/dev/null || echo unknown)"
+    ANDROID_SDK="$(getprop ro.build.version.sdk 2>/dev/null || echo unknown)"
     say "64-bit execution probe failed (exit $KERNEL_PROBE_RC). Diagnostics:"
     say "  uname -m:   $(uname -m)"
     say "  kernel:     $(uname -r)"
+    say "  android:    $ANDROID_REL (sdk $ANDROID_SDK)"
+    say "  termux:     ${TERMUX_VERSION:-unknown} ($TERMUX_REL)"
     say "  abilist:    $(getprop ro.product.cpu.abilist 2>/dev/null || echo unknown)"
     say "  abilist64:  $(getprop ro.product.cpu.abilist64 2>/dev/null || echo unknown)"
+    say "  loader:     $(ls -ld "$LIBDIR" "$LIBDIR/$LOADER" 2>&1 | tr '\n' ' ' || echo missing)"
     say "  probe out:  ${KERNEL_PROBE:-<none>}"
     case "$KERNEL_PROBE" in
       *"Could not find a PHDR"*)
         die "Android's linker could not load $LOADER. This does not establish a 64-bit CPU limitation. Report the diagnostics above and your Termux version and install source."
         ;;
       *"Permission denied"*)
-        die "direct execution of $LOADER was denied. Check file permissions and Android app execution restrictions."
+        if [ "$TERMUX_REL" = "GOOGLE_PLAY" ]; then
+          die "Google Play Termux blocks direct execution of $LOADER from app storage (Android 10+ W^X). Back up your Termux files, uninstall the Play Store build, and install Termux from F-Droid or GitHub Releases."
+        fi
+        die "direct execution of $LOADER was denied. If you use Termux from Google Play (or a build targeting Android 10+ / API 29+), switch to the F-Droid or GitHub Releases build. Otherwise check file permissions and whether $LIBDIR is mounted noexec."
         ;;
       *) die "could not verify the $TARGET loader ($LOADER). Report the diagnostics above and your Termux version and install source." ;;
     esac
