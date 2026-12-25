@@ -252,11 +252,13 @@ sed -e "s|@NATIVE_DIR@|$NATIVE_DIR|g" -e "s|@PREFIX@|$PREFIX|g" \
     -e "s|@TARGET@|$TARGET|g" -e "s|@LOADER@|$LOADER|g" \
     "$NATIVE_DIR/wrapper.sh" > "$HOME/.local/bin/freebuff"
 chmod 755 "$HOME/.local/bin/freebuff"
-rm -f "$PREFIX/bin/freebuff"
 bash -n "$HOME/.local/bin/freebuff" || die "generated wrapper failed syntax check"
+if [ -d "$PREFIX/bin" ]; then
+  ln -sf "$HOME/.local/bin/freebuff" "$PREFIX/bin/freebuff"
+fi
 
 case ":$PATH:" in
-  *":$HOME/.local/bin:"*) ;;
+  *":$HOME/.local/bin:"*|*":$PREFIX/bin:"*) ;;
   *) say "NOTE: add ~/.local/bin to PATH to use the freebuff command" ;;
 esac
 
